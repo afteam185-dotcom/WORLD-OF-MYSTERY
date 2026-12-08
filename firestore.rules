@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function validCategory(data) {
+      return data.keys().hasOnly(['title', 'description', 'createdAt', 'updatedAt', 'coverUrl'])
+        && data.keys().hasAll(['title', 'description', 'createdAt', 'updatedAt'])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.get('coverUrl', '') is string
+        && data.get('coverUrl', '').size() <= 2048;
+    }
+
+    function validVideo(data) {
+      return data.keys().hasOnly(['title', 'description', 'categoryId', 'fileName', 'url', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['title', 'description', 'categoryId', 'fileName', 'url', 'createdAt', 'updatedAt'])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 160
+        && data.description is string
+        && data.description.size() <= 3000
+        && data.categoryId is string
+        && data.fileName is string
+        && data.fileName.size() > 0
+        && data.fileName.size() <= 500
+        && data.url is string
+        && data.url.matches('^https://raw\\.githubusercontent\\.com/.+')
+        && data.url.size() <= 2048
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && exists(/databases/$(database)/documents/categories/$(data.categoryId));
+    }
+
+    match /categories/{categoryId} {
+      allow read: if hasProfile();
+      allow create: if isAdmin() && validCategory(request.resource.data);
+      allow update: if isAdmin()
+        && validCategory(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /videos/{videoId} {
+      allow read: if hasProfile();
+      allow create: if isAdmin() && validVideo(request.resource.data);
+      allow update: if isAdmin()
+        && validVideo(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['fullName', 'nameParts', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['fullName', 'nameParts', 'updatedAt'])
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() <= 120
+        && request.resource.data.fullName.matches('^[^ ]+ [^ ]+ [^ ]+$')
+        && request.resource.data.nameParts == 3;
+      allow delete, list: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
