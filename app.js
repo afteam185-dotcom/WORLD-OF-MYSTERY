@@ -668,30 +668,21 @@ import firebaseConfig from "./firebase-config.js";
     }
     elements.gateError.classList.add("hidden");
     elements.gateSignIn.disabled = true;
-    elements.gateSignIn.lastChild.textContent = " جارٍ فتح Google…";
+    elements.gateSignIn.lastChild.textContent = " جارٍ الانتقال إلى Google…";
     try {
       const provider = new firebase.auth.GoogleAuthProvider();
-      await state.auth.signInWithPopup(provider);
+      provider.setCustomParameters({ prompt: "select_account" });
+      await state.auth.signInWithRedirect(provider);
     } catch (error) {
       console.error("Google sign-in failed:", error);
-      if (error.code === "auth/popup-blocked") {
-        try {
-          await state.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
-          return;
-        } catch (redirectError) {
-          console.error("Google redirect sign-in failed:", redirectError);
-          error = redirectError;
-        }
-      }
       const message = error.code === "auth/unauthorized-domain"
-        ? "هذا النطاق غير مصرح به. في Firebase Console افتح Authentication → Settings → Authorized domains وأضف localhost أو 127.0.0.1 حسب عنوانك."
+        ? "هذا عنوان الموقع فقط هو غير مصرح به. أضفه في Firebase Console → Authentication → Settings → Authorized domains."
         : error.code === "auth/operation-not-allowed"
           ? "فعّل Google من Authentication → Sign-in method في Firebase."
-          : error.code === "auth/popup-blocked"
-            ? "حُظرت نافذة الدخول والتحويل لم ينجح. اسمح بالنوافذ المنبثقة ثم حاول مجدداً."
-            : "تعذّر تسجيل الدخول بحساب Google. تحقّق من إعداد Firebase وحاول مجدداً.";
+          : error.code === "auth/unauthorized-continue-uri"
+            ? "عنوان الموقع غير مسموح به في إعدادات نطاقات Firebase Authentication."
+            : "تعذّر بدء تسجيل الدخول بحساب Google. تحقّق من اتصال الإنترنت وإعداد Firebase ثم حاول مجدداً.";
       showGateError(message);
-    } finally {
       elements.gateSignIn.disabled = false;
       elements.gateSignIn.lastChild.textContent = " المتابعة باستخدام Google";
     }
