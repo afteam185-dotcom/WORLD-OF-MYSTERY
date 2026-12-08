@@ -187,6 +187,14 @@ body.light-theme .sun-icon { display: block; }
 .video-details { padding: 20px 24px 24px; }
 .video-details h2 { margin: 8px 0 3px; font-family: "Readex Pro", sans-serif; font-size: 20px; font-weight: 500; }
 .video-details p { margin: 0; color: #aaa; font-size: 12px; line-height: 1.8; white-space: pre-line; }
+.install-dialog { width: min(440px, calc(100% - 28px)); padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.install-dialog::backdrop { background: rgba(3,4,7,.78); backdrop-filter: blur(5px); }
+.install-dialog-content { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 30px; }
+.install-dialog-close { position: absolute; top: 16px; left: 16px; width: 31px; height: 31px; font-size: 19px; }
+.install-dialog-content .dialog-mark { margin-bottom: 15px; }
+.install-dialog-content h2 { margin: 8px 0; font-family: "Readex Pro", sans-serif; font-size: 22px; font-weight: 500; }
+.install-instructions { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+.install-dialog-done { min-width: 90px; }
 .toast { position: fixed; z-index: 10; bottom: 24px; left: 50%; max-width: calc(100% - 32px); padding: 12px 19px; transform: translateX(-50%); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow); font-size: 12px; text-align: center; }
 .auth-gate { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; overflow: auto; padding: 25px; background: radial-gradient(ellipse at 50% 40%, rgba(39,53,71,.34), transparent 54%), #090a0e; }
 .auth-gate::before, .auth-gate::after { position: absolute; content: ""; pointer-events: none; }

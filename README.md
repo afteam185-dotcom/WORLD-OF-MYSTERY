@@ -6,7 +6,7 @@
 
 1. ثبّت الحزم باستخدام `npm install`.
 2. شغّل الموقع محلياً باستخدام `npm run dev`، ثم افتح الرابط الذي يعرضه Vite.
-3. إعداد تطبيق Firebase الذي زوّدتنا به موجود في `firebase-config.js`. فعّل Google من **Authentication → Sign-in method** وأضف نطاق الموقع إلى النطاقات المصرح بها.
+3. إعداد تطبيق Firebase الذي زوّدتنا به موجود في `firebase-config.js`. فعّل Google من **Authentication → Sign-in method** وأضف نطاق الموقع إلى **Authorized domains**. للتشغيل المحلي، أضف `localhost` و`127.0.0.1` إذا كنت تستخدم العنوانين.
 4. انشر `firestore.rules` إلى قاعدة Firestore. تتطلب قراءة المكتبة تسجيل الدخول وإنشاء ملف الاسم الثلاثي. تُنشأ مجموعتا `categories` و`videos` تلقائياً عند أول إضافة.
 5. بعد أن يسجل المشرف الدخول مرة واحدة، خذ **UID** الخاص به من **Authentication → Users**، ثم أنشئ من Firebase Console مستنداً في `admins/{UID}` يحتوي على:
 

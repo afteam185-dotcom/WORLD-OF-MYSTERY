@@ -30,6 +30,8 @@ import firebaseConfig from "./firebase-config.js";
     gateSignIn: document.getElementById("gate-sign-in"),
     installButton: document.getElementById("install-button"),
     gateInstall: document.getElementById("gate-install"),
+    installDialog: document.getElementById("install-dialog"),
+    installInstructions: document.getElementById("install-instructions"),
     categoryGrid: document.getElementById("category-grid"),
     search: document.getElementById("search-input"),
     signIn: document.getElementById("sign-in-button"),
@@ -523,6 +525,7 @@ import firebaseConfig from "./firebase-config.js";
 
   async function onAuthenticated(user) {
     state.user = user;
+    elements.gateError.classList.add("hidden");
     try {
       state.adminUnsubscribe = state.db.collection("admins").doc(user.uid).onSnapshot((admin) => {
         state.isAdmin = admin.exists && admin.data().enabled === true;
@@ -643,6 +646,15 @@ import firebaseConfig from "./firebase-config.js";
         console.error("Firebase authentication state error:", error);
         showGateError("تعذّر التحقق من تسجيل الدخول. أعد تحميل الصفحة وحاول مجدداً.");
       });
+      state.auth.getRedirectResult().catch((error) => {
+        console.error("Google redirect result failed:", error);
+        const message = error.code === "auth/unauthorized-domain"
+          ? "هذا النطاق غير مصرح به. أضفه في Firebase Authentication → Settings → Authorized domains."
+          : error.code === "auth/operation-not-allowed"
+            ? "فعّل Google من Authentication → Sign-in method في Firebase."
+            : "تعذّر إكمال تسجيل الدخول بحساب Google. حاول مجدداً.";
+        showGateError(message);
+      });
     } catch (error) {
       console.error("Could not initialize Firebase:", error);
       showGateError("تعذّر تشغيل Firebase. راجع إعدادات التطبيق في firebase-config.js.");
@@ -662,13 +674,22 @@ import firebaseConfig from "./firebase-config.js";
       await state.auth.signInWithPopup(provider);
     } catch (error) {
       console.error("Google sign-in failed:", error);
-      const message = error.code === "auth/popup-blocked"
-        ? "حُظرت نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة ثم حاول مجدداً."
-        : error.code === "auth/unauthorized-domain"
-          ? "أضف نطاق الموقع إلى النطاقات المصرح بها في إعدادات Firebase Authentication."
-          : error.code === "auth/operation-not-allowed"
-            ? "فعّل Google من Authentication → Sign-in method في Firebase."
-            : "تعذّر تسجيل الدخول بحساب Google. حاول مجدداً.";
+      if (error.code === "auth/popup-blocked") {
+        try {
+          await state.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
+          return;
+        } catch (redirectError) {
+          console.error("Google redirect sign-in failed:", redirectError);
+          error = redirectError;
+        }
+      }
+      const message = error.code === "auth/unauthorized-domain"
+        ? "هذا النطاق غير مصرح به. في Firebase Console افتح Authentication → Settings → Authorized domains وأضف localhost أو 127.0.0.1 حسب عنوانك."
+        : error.code === "auth/operation-not-allowed"
+          ? "فعّل Google من Authentication → Sign-in method في Firebase."
+          : error.code === "auth/popup-blocked"
+            ? "حُظرت نافذة الدخول والتحويل لم ينجح. اسمح بالنوافذ المنبثقة ثم حاول مجدداً."
+            : "تعذّر تسجيل الدخول بحساب Google. تحقّق من إعداد Firebase وحاول مجدداً.";
       showGateError(message);
     } finally {
       elements.gateSignIn.disabled = false;
@@ -692,10 +713,16 @@ import firebaseConfig from "./firebase-config.js";
       if (choice.outcome === "accepted") showToast("بدأ تثبيت عالم الغموض.");
       return;
     }
-    const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    showToast(isAppleMobile
-      ? "للتثبيت: اضغط مشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية»."
-      : "من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+    const userAgent = navigator.userAgent;
+    const isAppleMobile = /iPhone|iPad|iPod/.test(userAgent);
+    const isAndroid = /Android/.test(userAgent);
+    const instructions = isAppleMobile
+      ? "افتح هذه الصفحة في Safari، واضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية»."
+      : isAndroid
+        ? "افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»."
+        : "من قائمة Chrome أو Edge اختر «تثبيت عالم الغموض» أو «حفظ ومشاركة» ثم «تثبيت الصفحة كتطبيق».";
+    elements.installInstructions.textContent = instructions;
+    if (!elements.installDialog.open) elements.installDialog.showModal();
   }
 
   function initializeInstallSupport() {
@@ -769,6 +796,8 @@ import firebaseConfig from "./firebase-config.js";
   elements.videoDialog.addEventListener("click", (event) => {
     if (event.target === elements.videoDialog) elements.videoDialog.close();
   });
+  elements.installDialog.querySelector(".install-dialog-close").addEventListener("click", () => elements.installDialog.close());
+  elements.installDialog.querySelector(".install-dialog-done").addEventListener("click", () => elements.installDialog.close());
   window.addEventListener("beforeunload", () => {
     stopDataListeners();
   });
