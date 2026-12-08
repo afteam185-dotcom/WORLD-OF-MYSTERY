@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0a0b0f"/>
-  <circle cx="256" cy="256" r="177" fill="none" stroke="#d7ad62" stroke-width="8"/>
-  <circle cx="256" cy="256" r="155" fill="none" stroke="#d7ad62" stroke-opacity=".23" stroke-width="2"/>
-  <text x="256" y="338" fill="#f0cb82" font-family="serif" font-size="254" text-anchor="middle">غ</text>
-</svg>
