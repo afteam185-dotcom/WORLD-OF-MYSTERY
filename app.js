@@ -1,6 +1,7 @@
 import firebase from "firebase/compat/app";
 import "firebase/compat/auth";
 import "firebase/compat/firestore";
+import "firebase/compat/analytics";
 import firebaseConfig from "./firebase-config.js";
 
 (() => {
@@ -627,6 +628,13 @@ import firebaseConfig from "./firebase-config.js";
       const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config.firebase);
       state.db = app.firestore();
       state.auth = app.auth();
+      if (config.firebase.measurementId) {
+        firebase.analytics.isSupported().then((supported) => {
+          if (supported) app.analytics();
+        }).catch((error) => {
+          console.error("Firebase Analytics could not initialize:", error);
+        });
+      }
       state.auth.onAuthStateChanged((user) => {
         if (user) {
           onAuthenticated(user);
